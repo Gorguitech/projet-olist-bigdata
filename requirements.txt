@@ -1,0 +1,3 @@
+# Dépendances de la machine hôte (scripts hors Docker).
+# Les dépendances Spark/XGBoost sont dans docker/spark/.
+kagglehub
