@@ -1,0 +1,17 @@
+# Données (volumineuses, non versionnées)
+data/*
+!data/.gitkeep
+
+# Secrets et identifiants (interdits par l'énoncé)
+.env
+*.pem
+*.key
+.aws/
+credentials
+
+# Python / Jupyter / macOS
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+.DS_Store
