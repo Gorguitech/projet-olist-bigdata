@@ -82,6 +82,7 @@ services:
 
     volumes:
       - ./data:/workspace/data
+      - ./emr:/workspace/emr
 
     mem_limit: ${SPARK_MASTER_MEMORY_LIMIT:-768m}
     cpus: ${SPARK_MASTER_CPUS:-0.5}
@@ -118,6 +119,7 @@ services:
 
     volumes:
       - ./data:/workspace/data
+      - ./emr:/workspace/emr
 
     mem_limit: ${SPARK_WORKER_CONTAINER_MEMORY:-2200m}
     cpus: ${SPARK_WORKER_CONTAINER_CPUS:-2.0}
@@ -154,6 +156,7 @@ services:
 
     volumes:
       - ./data:/workspace/data
+      - ./emr:/workspace/emr
 
     mem_limit: ${SPARK_WORKER_CONTAINER_MEMORY:-2200m}
     cpus: ${SPARK_WORKER_CONTAINER_CPUS:-2.0}
@@ -206,6 +209,7 @@ services:
       - ./data:/workspace/data
       - ./producer:/workspace/producer
       - ./streaming:/workspace/streaming
+      - ./emr:/workspace/emr
 
     mem_limit: ${JUPYTER_MEMORY_LIMIT:-1800m}
     cpus: ${JUPYTER_CPUS:-1.0}
