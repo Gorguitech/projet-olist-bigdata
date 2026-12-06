@@ -57,6 +57,9 @@ services:
   # =====================================================
   spark-master:
     image: ${SPARK_IMAGE:-olist-spark:3.5.8}
+    build:
+      context: .
+      dockerfile: docker/spark/Dockerfile
     container_name: olist-spark-master
     hostname: spark-master
     restart: unless-stopped

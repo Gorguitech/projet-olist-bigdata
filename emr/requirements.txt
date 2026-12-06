@@ -1,0 +1,1 @@
+# Spark/PySpark est fourni par le runtime EMR. Ne pas le remplacer par pip.\nxgboost==3.2.0\n
