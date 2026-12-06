@@ -1,3 +1,6 @@
-# Dépendances de la machine hôte (scripts hors Docker).
-# Les dépendances Spark/XGBoost sont dans docker/spark/.
+# Téléchargement des datasets
 kagglehub
+
+# Producteur Kafka
+kafka-python==2.2.15
+python-dotenv==1.1.1
