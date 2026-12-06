@@ -1,0 +1,4 @@
+Extraire le paquet à la racine du dépôt et autoriser le remplacement de emr/src/data_splitting.py.
+Les fichiers data_preparation.py, feature_engineering.py et model_preprocessing.py ne sont pas remplacés.
+Avant EMR : installer XGBoost 3.2.0 sur driver et workers, vérifier l'import xgboost.spark,
+puis lancer les tests et le job. Ne pas supprimer les volumes Docker ni modifier le pipeline Kafka.

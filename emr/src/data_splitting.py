@@ -1,98 +1,55 @@
 from pyspark.sql import DataFrame
 from pyspark.sql import functions as F
-from pyspark.sql.window import Window
 
-
-def chronological_split(
-    features: DataFrame,
-    train_ratio: float = 0.70,
-    validation_ratio: float = 0.15,
-):
-    """
-    Découpe les commandes chronologiquement en trois ensembles :
-    train, validation et test.
-
-    Les commandes les plus anciennes sont utilisées pour le train.
-    Les commandes suivantes pour la validation.
-    Les commandes les plus récentes pour le test.
-    """
-
-    if train_ratio <= 0 or validation_ratio <= 0:
-        raise ValueError("Les proportions doivent être positives.")
-
-    if train_ratio + validation_ratio >= 1:
-        raise ValueError(
-            "La somme train_ratio + validation_ratio doit être inférieure à 1."
-        )
-
-    required_columns = {
-        "order_id",
-        "approval_timestamp",
-        "is_delayed",
-    }
-
-    missing = required_columns - set(features.columns)
-
+def chronological_split(features: DataFrame, train_ratio: float = 0.70, validation_ratio: float = 0.15):
+    """Sépare chronologiquement sans répartir un timestamp identique entre ensembles."""
+    if train_ratio <= 0 or validation_ratio <= 0 or train_ratio + validation_ratio >= 1:
+        raise ValueError("Ratios invalides.")
+    required = {"order_id", "approval_timestamp", "is_delayed"}
+    missing = required - set(features.columns)
     if missing:
-        raise ValueError(f"Colonnes manquantes : {missing}")
+        raise ValueError(f"Colonnes manquantes : {sorted(missing)}")
 
-    # Vérifier les dates d'approbation
-    null_dates = features.filter(
-        F.col("approval_timestamp").isNull()
-    ).count()
-
-    if null_dates > 0:
-        raise ValueError(
-            f"{null_dates} commandes ont une date d'approbation absente."
-        )
-
-    total = features.count()
-
+    data = (features
+        .filter(F.col("approval_timestamp").isNotNull())
+        .withColumn("_approval_epoch", F.col("approval_timestamp").cast("long"))
+        .cache())
+    total = data.count()
     if total < 3:
-        raise ValueError("Pas assez de commandes pour effectuer le découpage.")
+        raise ValueError("Pas assez de commandes.")
 
-    # Calculer les positions des frontières
-    train_end = int(total * train_ratio)
-    validation_end = int(total * (train_ratio + validation_ratio))
+    # approxQuantile exige une colonne numérique. Le cast epoch conserve
+    # les secondes du timestamp et garde les dates identiques ensemble.
+    cuts = data.approxQuantile("_approval_epoch", [train_ratio, train_ratio + validation_ratio], 0.0)
+    if len(cuts) != 2:
+        raise ValueError("Impossible de calculer les seuils temporels.")
 
-    # Ordre chronologique déterministe :
-    # order_id départage les commandes ayant la même date.
-    ordering = Window.orderBy(
-        F.col("approval_timestamp").asc(),
-        F.col("order_id").asc()
-    )
+    train = data.filter(F.col("_approval_epoch") <= F.lit(cuts[0])).drop("_approval_epoch")
+    validation = data.filter(
+        (F.col("_approval_epoch") > F.lit(cuts[0])) &
+        (F.col("_approval_epoch") <= F.lit(cuts[1]))
+    ).drop("_approval_epoch")
+    test = data.filter(F.col("_approval_epoch") > F.lit(cuts[1])).drop("_approval_epoch")
 
-    indexed = features.withColumn(
-        "_row_number",
-        F.row_number().over(ordering)
-    )
+    counts = [train.count(), validation.count(), test.count()]
+    if min(counts) == 0:
+        data.unpersist()
+        raise ValueError(f"Un ensemble est vide après découpage : {counts}")
 
-    # Construire les trois ensembles
-    train = (
-        indexed
-        .filter(F.col("_row_number") <= train_end)
-        .drop("_row_number")
-    )
+    max_train = train.agg(F.max("approval_timestamp")).first()[0]
+    min_val = validation.agg(F.min("approval_timestamp")).first()[0]
+    max_val = validation.agg(F.max("approval_timestamp")).first()[0]
+    min_test = test.agg(F.min("approval_timestamp")).first()[0]
+    if not (max_train < min_val and max_val < min_test):
+        data.unpersist()
+        raise AssertionError("Chevauchement temporel détecté.")
 
-    validation = (
-        indexed
-        .filter(
-            (F.col("_row_number") > train_end)
-            & (F.col("_row_number") <= validation_end)
-        )
-        .drop("_row_number")
-    )
-
-    test = (
-        indexed
-        .filter(F.col("_row_number") > validation_end)
-        .drop("_row_number")
-    )
-
-    print("\n========== DECOUPAGE CHRONOLOGIQUE ==========")
+    print("\\n========== DECOUPAGE CHRONOLOGIQUE ==========")
     print(f"Total : {total}")
-    print(f"Train : {train.count()}")
-    print(f"Validation : {validation.count()}")
-    print(f"Test : {test.count()}")
-
+    print(f"Train : {counts[0]} ({counts[0]/total:.2%})")
+    print(f"Validation : {counts[1]} ({counts[1]/total:.2%})")
+    print(f"Test : {counts[2]} ({counts[2]/total:.2%})")
+    print(f"Fin Train : {max_train} | Début Validation : {min_val}")
+    print(f"Fin Validation : {max_val} | Début Test : {min_test}")
+    data.unpersist()
     return train, validation, test
