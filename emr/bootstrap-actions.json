@@ -1,0 +1,6 @@
+[
+  {
+    "Name": "Install-XGBoost-3.2.0",
+    "Path": "s3://olist-bigdata-253388242919-eu-north-1/application/olist/bootstrap_xgboost.sh"
+  }
+]
