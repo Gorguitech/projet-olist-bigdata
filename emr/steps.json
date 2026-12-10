@@ -1,0 +1,51 @@
+[
+  {
+    "Name": "Olist-ML-Pipeline",
+    "Type": "CUSTOM_JAR",
+    "ActionOnFailure": "TERMINATE_CLUSTER",
+    "Jar": "command-runner.jar",
+    "Args": [
+      "spark-submit",
+      "--deploy-mode",
+      "cluster",
+
+      "--conf",
+      "spark.dynamicAllocation.enabled=false",
+      "--conf",
+      "spark.executor.instances=2",
+      "--conf",
+      "spark.executor.cores=2",
+      "--conf",
+      "spark.executor.memory=5g",
+      "--conf",
+      "spark.executor.memoryOverhead=1g",
+      "--conf",
+      "spark.driver.memory=3g",
+      "--conf",
+      "spark.driver.memoryOverhead=1g",
+
+      "--conf",
+      "spark.pyspark.python=/opt/xgboost-venv/bin/python",
+      "--conf",
+      "spark.pyspark.driver.python=/opt/xgboost-venv/bin/python",
+      "--conf",
+      "spark.yarn.appMasterEnv.PYSPARK_PYTHON=/opt/xgboost-venv/bin/python",
+      "--conf",
+      "spark.executorEnv.PYSPARK_PYTHON=/opt/xgboost-venv/bin/python",
+
+      "--py-files",
+      "s3://olist-bigdata-253388242919-eu-north-1/application/olist/emr_application.zip",
+
+      "s3://olist-bigdata-253388242919-eu-north-1/application/olist/main.py",
+
+      "--input-path",
+      "s3://olist-bigdata-253388242919-eu-north-1/data/raw/olist",
+
+      "--output-path",
+      "s3://olist-bigdata-253388242919-eu-north-1/results",
+
+      "--xgb-workers",
+      "2"
+    ]
+  }
+]
