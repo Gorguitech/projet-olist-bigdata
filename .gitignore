@@ -1,17 +1,22 @@
-# Données (volumineuses, non versionnées)
+# Variables et secrets locaux
+.env
+.env.*
+!.env.example
+
+# Identifiants AWS
+.aws/
+credentials
+*.pem
+*.key
+
+# Données volumineuses
 data/*
 !data/.gitkeep
 
-# Secrets et identifiants (interdits par l'énoncé)
-.env
-*.pem
-*.key
-.aws/
-credentials
-
-# Python / Jupyter / macOS
+# Python
 __pycache__/
 *.pyc
-.ipynb_checkpoints/
 .venv/
-.DS_Store
+
+# Jupyter
+.ipynb_checkpoints/

@@ -1,0 +1,66 @@
+{
+  "Name": "Olist-BigData-EMR",
+  "ReleaseLabel": "emr-7.14.0",
+  "Applications": [
+    {
+      "Name": "Spark"
+    }
+  ],
+  "LogUri": "s3://olist-bigdata-253388242919-eu-north-1/logs/",
+  "Instances": {
+    "InstanceGroups": [
+      {
+        "Name": "Master",
+        "Market": "ON_DEMAND",
+        "InstanceRole": "MASTER",
+        "InstanceType": "m5.large",
+        "InstanceCount": 1
+      },
+      {
+        "Name": "Core",
+        "Market": "ON_DEMAND",
+        "InstanceRole": "CORE",
+        "InstanceType": "m5.xlarge",
+        "InstanceCount": 2
+      }
+    ],
+    "KeepJobFlowAliveWhenNoSteps": false,
+    "TerminationProtected": false
+  },
+  "BootstrapActions": [
+    {
+      "Name": "Install-XGBoost-3.2.0",
+      "ScriptBootstrapAction": {
+        "Path": "s3://olist-bigdata-253388242919-eu-north-1/application/olist/bootstrap_xgboost.sh"
+      }
+    }
+  ],
+  "Steps": [
+    {
+      "Name": "Olist-ML-Pipeline",
+      "ActionOnFailure": "TERMINATE_CLUSTER",
+      "HadoopJarStep": {
+        "Jar": "command-runner.jar",
+        "Args": [
+          "spark-submit",
+          "--deploy-mode", "cluster",
+          "--conf", "spark.pyspark.python=/opt/xgboost-venv/bin/python",
+          "--conf", "spark.pyspark.driver.python=/opt/xgboost-venv/bin/python",
+          "--conf", "spark.yarn.appMasterEnv.PYSPARK_PYTHON=/opt/xgboost-venv/bin/python",
+          "--conf", "spark.executorEnv.PYSPARK_PYTHON=/opt/xgboost-venv/bin/python",
+          "--py-files",
+          "s3://olist-bigdata-253388242919-eu-north-1/application/olist/emr_application.zip",
+          "s3://olist-bigdata-253388242919-eu-north-1/application/olist/main.py",
+          "--input-path",
+          "s3://olist-bigdata-253388242919-eu-north-1/data/raw/olist",
+          "--output-path",
+          "s3://olist-bigdata-253388242919-eu-north-1/results",
+          "--xgb-workers", "2"
+        ]
+      }
+    }
+  ],
+  "JobFlowRole": "EMR_EC2_DefaultRole",
+  "ServiceRole": "EMR_DefaultRole",
+  "VisibleToAllUsers": true
+}

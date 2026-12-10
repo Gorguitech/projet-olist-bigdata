@@ -1,0 +1,3 @@
+# Spark/PySpark est fourni par le runtime EMR. Ne pas le remplacer par pip.
+xgboost==3.2.0
+scikit-learn==1.7.2
